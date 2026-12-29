@@ -1,0 +1,9 @@
+# my real spending
+expenses.csv
+expenses.db
+expenses-backup.csv
+
+# practice database, driver and compiled files
+test.db
+lib/
+*.class
