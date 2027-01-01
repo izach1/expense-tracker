@@ -18,68 +18,30 @@ import java.sql.Statement;
 
 public class Main {
     public static void main(String[] args) {
-        double total = 0;
-        double foodThisMonth = 0;
-
-        LocalDate today = LocalDate.now();
         Scanner scanner = new Scanner(System.in);
-        DateTimeFormatter format = DateTimeFormatter.ofPattern("M/d/uuuu")
-                .withResolverStyle(ResolverStyle.STRICT);
-
-        boolean adding = true;
         createTable();
         ArrayList<Expense> expenses = loadExpenses();
 
-        while (adding) {
-            Expense d = new Expense();
-            boolean valid = false;
-            boolean validDate = false;
-            while (!valid) {
-                System.out.print("Enter amount for purchase: ");
-                try {
-                    d.amount = Double.parseDouble(scanner.nextLine());
-                    if (d.amount <= 0) {
-                        System.out.println("Amount must be positive and not 0");
-                    } else {
-                        valid = true;
-                    }
-                } catch (NumberFormatException ex) {
-                    System.out.println("Thats not a number, try again.");
-                }
-            }
-            d.purchase = readText(scanner, "Enter purchase name: ");
-            d.category = readText(scanner, "Enter category: ").toLowerCase();
-            while (!validDate) {
-                System.out.print("Enter date (mm/dd/yyyy): ");
-                try {
-                    d.date = LocalDate.parse(scanner.nextLine(), format);
-                    validDate = true;
-                } catch (DateTimeParseException ex) {
-                    System.out.println("Invalid date, try again.");
-                }
-            }
+        boolean menuChoice = true;
 
-            expenses.add(d);
-            saveExpenses(expenses);
-            addToDatabase(d);
+        while (menuChoice) {
+            System.out.println("1. Add");
+            System.out.println("2. View");
+            System.out.println("3. Delete");
+            System.out.println("4. Exit");
+            System.out.print("Enter a choice: ");
+            String choice = scanner.nextLine();
 
-            System.out.print("Do you want to add another expense? (yes/no): ");
-            adding = scanner.nextLine().equalsIgnoreCase("yes");
-        }
-
-        for (Expense expense : expenses) {
-            System.out.println("The " + expense.purchase + " cost " + expense.amount);
-            total += expense.amount;
-
-            if (expense.category.equals("food") && expense.date.getMonthValue() == today.getMonthValue()
-                    && expense.date.getYear() == today.getYear()) {
-                foodThisMonth += expense.amount;
+            switch (choice) {
+                case "1" -> addExpense(expenses, scanner);
+                case "2" -> viewExpenses(expenses);
+                case "3" -> System.out.println("Delete is coming soon");
+                case "4" -> {
+                    System.out.println("Exit");
+                    menuChoice = false; }
+                default -> System.out.println("Invalid choice");
             }
         }
-
-        System.out.println("The total is " + total);
-        System.out.println("Total cost for food this month: " + foodThisMonth);
-        printCategoryTotals(expenses);
     }
 
     static String readText(Scanner scanner, String prompt) {
@@ -138,7 +100,8 @@ public class Main {
         }
         return expenses;
     }
-        static void createTable() {
+
+    static void createTable() {
         try (Connection db = DriverManager.getConnection("jdbc:sqlite:expenses.db");
                 Statement stmt = db.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS expenses (amount REAL, purchase TEXT, category TEXT, date TEXT)");
@@ -146,7 +109,9 @@ public class Main {
             System.out.println("Couldn't set up the database: " + ex.getMessage());
             System.exit(1);
         }
+        
     }
+
 
     static void printCategoryTotals(ArrayList<Expense> expenses) {
         HashMap<String, Double> counts = new HashMap<>();
@@ -159,6 +124,63 @@ public class Main {
         for (String category : counts.keySet()) {
             System.out.println(category + ": " + counts.get(category));
         }
+    }
+
+    static void viewExpenses(ArrayList<Expense> expenses) {
+        LocalDate today = LocalDate.now();
+        double total = 0.0;
+        double foodThisMonth = 0.0;
+
+        for (Expense e : expenses) {
+            System.out.println("The " + e.purchase + " cost " + e.amount);
+            total += e.amount;
+
+            if (e.category.equals("food")
+                    && e.date.getMonthValue() == today.getMonthValue()
+                    && e.date.getYear() == today.getYear()) {
+                foodThisMonth += e.amount;
+            }
+        }
+        System.out.println("The total is " + total);
+        System.out.println("Food this month: " + foodThisMonth);
+        printCategoryTotals(expenses);
+    }
+
+    static void addExpense(ArrayList<Expense> expenses, Scanner scanner) {
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("M/d/uuuu")
+                .withResolverStyle(ResolverStyle.STRICT);
+
+        Expense d = new Expense();
+        boolean valid = false;
+        boolean validDate = false;
+        while (!valid) {
+            System.out.print("Enter amount for purchase: ");
+            try {
+                d.amount = Double.parseDouble(scanner.nextLine());
+                if (d.amount <= 0) {
+                    System.out.println("Amount must be positive and not 0");
+                } else {
+                    valid = true;
+                }
+            } catch (NumberFormatException ex) {
+                System.out.println("Thats not a number, try again.");
+            }
+        }
+        d.purchase = readText(scanner, "Enter purchase name: ");
+        d.category = readText(scanner, "Enter category: ").toLowerCase();
+        while (!validDate) {
+            System.out.print("Enter date (mm/dd/yyyy): ");
+            try {
+                d.date = LocalDate.parse(scanner.nextLine(), format);
+                validDate = true;
+            } catch (DateTimeParseException ex) {
+                System.out.println("Invalid date, try again.");
+            }
+        }
+
+        expenses.add(d);
+        saveExpenses(expenses);
+        addToDatabase(d);
     }
 }
 

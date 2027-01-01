@@ -2,6 +2,7 @@
 expenses.csv
 expenses.db
 expenses-backup.csv
+expenses-backup.db
 
 # practice database, driver and compiled files
 test.db
