@@ -33,9 +33,16 @@ public class Main {
             String choice = scanner.nextLine();
 
             switch (choice) {
-                case "1" -> addExpense(expenses, scanner);
+                case "1" -> {
+                    addExpense(expenses, scanner); 
+                    expenses = loadExpenses(); }
                 case "2" -> viewExpenses(expenses);
-                case "3" -> System.out.println("Delete is coming soon");
+                case "3" -> {
+                    viewExpenses(expenses);
+                    deleteExpense(scanner);
+                    expenses = loadExpenses();
+                    saveExpenses(expenses);
+                }
                 case "4" -> {
                     System.out.println("Exit");
                     menuChoice = false; }
@@ -85,9 +92,10 @@ public class Main {
 
         try (Connection db = DriverManager.getConnection("jdbc:sqlite:expenses.db");
                 Statement stmt = db.createStatement();
-                ResultSet rows = stmt.executeQuery("SELECT * FROM expenses")) {
+                ResultSet rows = stmt.executeQuery("SELECT rowid, * FROM expenses")) {
             while (rows.next()) {
                 Expense e = new Expense();
+                e.id = rows.getInt("rowid");
                 e.amount = rows.getDouble("amount");
                 e.purchase = rows.getString("purchase");
                 e.category = rows.getString("category");
@@ -132,7 +140,7 @@ public class Main {
         double foodThisMonth = 0.0;
 
         for (Expense e : expenses) {
-            System.out.println("The " + e.purchase + " cost " + e.amount);
+            System.out.println(e.id + ": The " + e.purchase + " cost " + e.amount);
             total += e.amount;
 
             if (e.category.equals("food")
@@ -182,6 +190,32 @@ public class Main {
         saveExpenses(expenses);
         addToDatabase(d);
     }
+
+    static void deleteExpense(Scanner scanner) {
+        System.out.print("Enter the id to delete: ");
+        try {
+            int id = Integer.parseInt(scanner.nextLine());
+            deleteFromDatabase(id);
+        } catch (NumberFormatException ex) {
+            System.out.println("Thats not a number");
+        }
+    }
+
+    static void deleteFromDatabase(int id) {
+        try (Connection db = DriverManager.getConnection("jdbc:sqlite:expenses.db");
+                PreparedStatement delete = db.prepareStatement("DELETE FROM expenses WHERE rowid = ?")) 
+                {
+                delete.setInt(1, id);
+                int deleted = delete.executeUpdate();
+                if (deleted == 0)
+                    System.out.println("No expense found with that id");
+                else {
+                    System.out.println("Deleted successfully");
+                }
+            } catch (SQLException ex) {
+                System.out.println("Error deleting: " + ex.getMessage());
+            }
+    }
 }
 
 class Expense {
@@ -189,4 +223,5 @@ class Expense {
     String purchase;
     String category;
     LocalDate date;
+    int id;
 }
