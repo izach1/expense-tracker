@@ -1,15 +1,10 @@
-import csv
 import sqlite3
+from datetime import date
 
-db = sqlite3.connect(":memory:")
-db.execute("CREATE TABLE expenses(amount REAL, purchase TEXT, category TEXT, date TEXT)")
+db = sqlite3.connect("expenses.db")
+month = date.today().strftime("%Y-%m")   # for example 2027-01
 
-with open("expenses.csv", newline="") as file:
-    db.executemany("INSERT INTO expenses VALUES(?,?,?,?)", csv.reader(file))
+query = "SELECT SUM(amount) FROM expenses WHERE category='food' AND date LIKE ?"
 
-query = """
-SELECT SUM(amount) FROM expenses WHERE category='food' AND date LIKE '2026-12-%%'
-"""
-
-for row in db.execute(query):
-    print(row)
+total = db.execute(query, (month + "%",)).fetchone()[0]
+print("Food this month:", total or 0)
